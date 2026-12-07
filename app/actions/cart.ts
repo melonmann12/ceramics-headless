@@ -3,6 +3,8 @@
 import { cookies } from 'next/headers';
 import { getCart, createCart, addToCart, updateCart, removeFromCart, updateCartBuyerIdentity, DEFAULT_BUYER_COUNTRY } from '@/lib/shopify/cart';
 import type { ShopifyCart } from '@/lib/shopify/types';
+import { reconcileFreeWhiskCart } from '@/lib/shopify/free-whisk-cart';
+import { GIFT_ATTRIBUTE, isManagedGiftLine } from '@/lib/free-whisk-promotion';
 
 const CART_COOKIE_NAME = 'shopify_cart_id';
 
@@ -31,10 +33,13 @@ export async function getCartAction(): Promise<ShopifyCart | null> {
     }
   }
 
-  return cart;
+  return await reconcileFreeWhiskCart(cart);
 }
 
 export async function addToCartAction(merchandiseId: string, quantity: number, attributes?: { key: string; value: string }[]): Promise<ShopifyCart | null> {
+  if (!Number.isSafeInteger(quantity) || quantity < 1) throw new Error('Invalid quantity');
+  // This marker is assigned only by the server reconciliation path.
+  if (attributes?.some(attribute => attribute.key === GIFT_ATTRIBUTE.key)) throw new Error('Invalid cart attribute');
   const cookieStore = await cookies();
   const cartId = cookieStore.get(CART_COOKIE_NAME)?.value;
   let cart: ShopifyCart | null = null;
@@ -48,12 +53,15 @@ export async function addToCartAction(merchandiseId: string, quantity: number, a
           await updateCartBuyerIdentity(cartId, DEFAULT_BUYER_COUNTRY);
         }
 
+        if (!existingCart) {
+          cookieStore.delete(CART_COOKIE_NAME);
+        } else {
         // Try to add to existing cart
         cart = await addToCart(cartId, [{ merchandiseId, quantity, attributes }]);
+        }
       } catch (addError: any) {
-        console.warn(`Failed to add to existing cart ${cartId}:`, addError.message);
-        // Fall through to create a new cart
-        cart = null;
+        console.error(`Failed to add to existing cart ${cartId}:`, addError);
+        throw addError;
       }
     }
 
@@ -85,10 +93,11 @@ export async function addToCartAction(merchandiseId: string, quantity: number, a
     throw error;
   }
 
-  return cart;
+  return cart ? await reconcileFreeWhiskCart(cart) : null;
 }
 
 export async function updateCartItemAction(lineId: string, quantity: number): Promise<ShopifyCart | null> {
+  if (!Number.isSafeInteger(quantity) || quantity < 1) throw new Error('Invalid quantity');
   const cookieStore = await cookies();
   const cartId = cookieStore.get(CART_COOKIE_NAME)?.value;
 
@@ -97,11 +106,16 @@ export async function updateCartItemAction(lineId: string, quantity: number): Pr
   }
 
   try {
-    return await updateCart(cartId, [{ id: lineId, quantity }]);
+    const current = await getCart(cartId);
+    if (!current) throw new Error('No active cart');
+    if (current.lines.edges.some(({ node }) => node.id === lineId && isManagedGiftLine(node))) throw new Error('Gift quantity follows eligible sets');
+    const updated = await updateCart(cartId, [{ id: lineId, quantity }]);
+    return updated ? await reconcileFreeWhiskCart(updated) : null;
   } catch (error: any) {
     if (error.message?.includes('does not exist')) {
       console.warn(`[Self-Healing] Stale line ID ${lineId.slice(-5)} in update. Fetching fresh cart.`);
-      return await getCart(cartId);
+      const fresh = await getCart(cartId);
+      return fresh ? await reconcileFreeWhiskCart(fresh) : null;
     }
     console.error('Action updateCartItemAction failed:', error);
     throw error;
@@ -117,11 +131,16 @@ export async function removeCartItemAction(lineId: string): Promise<ShopifyCart 
   }
 
   try {
-    return await removeFromCart(cartId, [lineId]);
+    const current = await getCart(cartId);
+    if (!current) throw new Error('No active cart');
+    if (current.lines.edges.some(({ node }) => node.id === lineId && isManagedGiftLine(node))) throw new Error('Gift quantity follows eligible sets');
+    const updated = await removeFromCart(cartId, [lineId]);
+    return updated ? await reconcileFreeWhiskCart(updated) : null;
   } catch (error: any) {
     if (error.message?.includes('does not exist')) {
       console.warn(`[Self-Healing] Stale line ID ${lineId.slice(-5)} in remove. Fetching fresh cart.`);
-      return await getCart(cartId);
+      const fresh = await getCart(cartId);
+      return fresh ? await reconcileFreeWhiskCart(fresh) : null;
     }
     console.error('Action removeCartItemAction failed:', error);
     throw error;

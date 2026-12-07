@@ -23,6 +23,7 @@ const PRODUCT_FIELDS = /* GraphQL */ `
     images(first: 10) {
       edges {
         node {
+          id
           url
           altText
           width
@@ -121,6 +122,7 @@ function normalizeProduct(product: ShopifyProduct): NormalizedProduct {
     compareAtPrice,
     image: product.featuredImage?.url ?? images[0] ?? '',
     images,
+    imageDetails: product.images.edges.map(e => e.node),
     options: product.options,
     variants: product.variants.edges.map((e) => e.node),
     availableForSale: product.variants.edges.some((e) => e.node.availableForSale),

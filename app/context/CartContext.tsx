@@ -3,12 +3,14 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import type { ShopifyCart } from '@/lib/shopify/types';
 import { getCartAction, addToCartAction, updateCartItemAction, removeCartItemAction } from '@/app/actions/cart';
+import { isManagedGiftLine } from '@/lib/free-whisk-promotion';
 
 interface CartContextType {
   cart: ShopifyCart | null;
   isOpen: boolean;
   isCartLoading: boolean;
   updatingLineId: string | null;
+  cartError: string;
   openCart: () => void;
   closeCart: () => void;
   addCartItem: (variantId: string, quantity: number, attributes?: { key: string; value: string }[]) => Promise<void>;
@@ -23,7 +25,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isCartLoading, setIsCartLoading] = useState(true); // Loading on mount only
   const [updatingLineId, setUpdatingLineId] = useState<string | null>(null);
-  const [isMutating, setIsMutating] = useState(false);
+  const [cartError, setCartError] = useState('');
+  const isMutatingRef = React.useRef(false);
+  const cartVersionRef = React.useRef(0);
   
   const cartRef = React.useRef<ShopifyCart | null>(cart);
   useEffect(() => {
@@ -32,6 +36,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   // Defensive filter to enforce Phase 6 invariant: no zero-quantity lines.
   const setValidCart = (newCart: ShopifyCart | null) => {
+    cartRef.current = newCart;
     if (!newCart) {
       setCart(null);
       return;
@@ -77,116 +82,77 @@ export function CartProvider({ children }: { children: ReactNode }) {
     initCart();
   }, []);
 
-  const openCart = () => setIsOpen(true);
+  const openCart = () => {
+    setIsOpen(true);
+    if (!isMutatingRef.current) {
+      const version = cartVersionRef.current;
+      getCartAction().then(fresh => {
+        if (version === cartVersionRef.current) setValidCart(fresh);
+      }).catch(error => console.error('Failed to refresh cart', error));
+    }
+  };
   const closeCart = () => setIsOpen(false);
 
   const addCartItem = async (variantId: string, quantity: number, attributes?: { key: string; value: string }[]) => {
-    if (isMutating) return;
-    setIsMutating(true);
+    if (isMutatingRef.current) throw new Error('Please wait for your cart to update.');
+    isMutatingRef.current = true;
+    cartVersionRef.current++;
+    setCartError('');
     try {
       const updatedCart = await addToCartAction(variantId, quantity || 1, attributes);
       setValidCart(updatedCart);
       setIsOpen(true); // Auto-open cart on add
     } finally {
-      setIsMutating(false);
+      isMutatingRef.current = false;
     }
   };
 
   const updateCartItem = async (lineId: string, quantity: number) => {
     const currentCart = cartRef.current;
-    if (!currentCart || isMutating) return;
+    if (!currentCart || isMutatingRef.current) return;
+    if (currentCart.lines.edges.some(({ node }) => node.id === lineId && isManagedGiftLine(node))) return;
 
     if (quantity <= 0) {
       return removeCartItem(lineId);
     }
 
-    const previousCart = currentCart;
     setUpdatingLineId(lineId);
-    setIsMutating(true);
-
-    // Optimistic Update
-    const updatedEdges = currentCart.lines.edges.map(edge => {
-      if (edge.node.id === lineId) {
-         return { ...edge, node: { ...edge.node, quantity } };
-      }
-      return edge;
-    });
-
-    const newTotalQuantity = updatedEdges.reduce((acc, edge) => acc + edge.node.quantity, 0);
-    const newSubtotal = updatedEdges.reduce((acc, edge) => {
-      return acc + (edge.node.quantity * parseFloat(edge.node.merchandise.price.amount));
-    }, 0);
-
-    const optimisticCart: ShopifyCart = {
-      ...currentCart,
-      totalQuantity: newTotalQuantity,
-      cost: {
-        ...currentCart.cost,
-        subtotalAmount: {
-          ...currentCart.cost.subtotalAmount,
-          amount: newSubtotal.toString()
-        }
-      },
-      lines: {
-        edges: updatedEdges
-      }
-    };
-
-    setValidCart(optimisticCart);
+    isMutatingRef.current = true;
+    cartVersionRef.current++;
+    setCartError('');
 
     try {
       const updatedCart = await updateCartItemAction(lineId, quantity);
-      setValidCart(updatedCart); // Reconcile with Shopify's authoritative response
+      if (!updatedCart) throw new Error('Shopify did not return an updated cart.');
+      setValidCart(updatedCart);
     } catch (error) {
-      console.error('Update failed, rolling back.', error);
-      setValidCart(previousCart); // Rollback
+      console.error('Update failed.', error);
+      setCartError('Could not update your cart. Please try again.');
     } finally {
+      isMutatingRef.current = false;
       setUpdatingLineId(null);
-      setIsMutating(false);
     }
   };
 
   const removeCartItem = async (lineId: string) => {
     const currentCart = cartRef.current;
-    if (!currentCart || isMutating) return;
-    const previousCart = currentCart;
-
+    if (!currentCart || isMutatingRef.current) return;
+    if (currentCart.lines.edges.some(({ node }) => node.id === lineId && isManagedGiftLine(node))) return;
     setUpdatingLineId(lineId);
-    setIsMutating(true);
-
-    // Optimistic Update
-    const updatedEdges = currentCart.lines.edges.filter(edge => edge.node.id !== lineId);
-    const newTotalQuantity = updatedEdges.reduce((acc, edge) => acc + edge.node.quantity, 0);
-    const newSubtotal = updatedEdges.reduce((acc, edge) => {
-      return acc + (edge.node.quantity * parseFloat(edge.node.merchandise.price.amount));
-    }, 0);
-
-    const optimisticCart: ShopifyCart = {
-      ...currentCart,
-      totalQuantity: newTotalQuantity,
-      cost: {
-        ...currentCart.cost,
-        subtotalAmount: {
-          ...currentCart.cost.subtotalAmount,
-          amount: newSubtotal.toString()
-        }
-      },
-      lines: {
-        edges: updatedEdges
-      }
-    };
-
-    setValidCart(optimisticCart);
+    isMutatingRef.current = true;
+    cartVersionRef.current++;
+    setCartError('');
 
     try {
       const updatedCart = await removeCartItemAction(lineId);
-      setValidCart(updatedCart); // Reconcile
+      if (!updatedCart) throw new Error('Shopify did not return an updated cart.');
+      setValidCart(updatedCart);
     } catch (error) {
-      console.error('Remove failed, rolling back.', error);
-      setValidCart(previousCart); // Rollback
+      console.error('Remove failed.', error);
+      setCartError('Could not remove this item. Please try again.');
     } finally {
+      isMutatingRef.current = false;
       setUpdatingLineId(null);
-      setIsMutating(false);
     }
   };
 
@@ -197,6 +163,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         isOpen,
         isCartLoading,
         updatingLineId,
+        cartError,
         openCart,
         closeCart,
         addCartItem,

@@ -225,3 +225,7 @@
     padding-bottom: calc(16px + env(safe-area-inset-bottom));
   }
 }
+.cart-item-gift { background: #F8EAE7; border-radius: 10px; padding: 0.65rem; }
+.cart-gift-label { align-self: flex-start; color: var(--plum); font-size: 0.63rem; font-weight: 700; letter-spacing: 0.07em; }
+.cart-gift-quantity { color: var(--sage); font-size: 0.78rem; }
+.cart-promotion-error { color: var(--plum); font-size: 0.78rem; text-align: center; margin-bottom: 0.5rem; }

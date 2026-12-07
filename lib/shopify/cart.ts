@@ -48,6 +48,11 @@ const CART_FRAGMENT = /* GraphQL */ `
                   width
                   height
                 }
+                images(first: 10) {
+                  edges {
+                    node { id url altText width height }
+                  }
+                }
               }
               price {
                 amount
@@ -58,6 +63,9 @@ const CART_FRAGMENT = /* GraphQL */ `
           attributes {
             key
             value
+          }
+          cost {
+            totalAmount { amount currencyCode }
           }
         }
       }
@@ -79,7 +87,11 @@ export async function getCart(cartId: string): Promise<ShopifyCart | null> {
     variables: { cartId },
   });
 
-  if (errors || !data?.cart) {
+  if (errors) {
+    console.error('[Shopify getCart error]', errors);
+    throw new Error('Unable to load cart from Shopify');
+  }
+  if (!data?.cart) {
     return null;
   }
 

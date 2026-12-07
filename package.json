@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "oxlint"
+    "lint": "oxlint",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@shopify/hydrogen-react": "^2026.4.3",

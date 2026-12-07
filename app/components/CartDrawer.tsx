@@ -4,10 +4,12 @@ import React, { useState, useEffect } from 'react';
 import ShopifyImage from '@/app/components/ShopifyImage';
 import Link from 'next/link';
 import { useCart } from '@/app/context/CartContext';
+import { FREE_WHISK_PROMOTION, isManagedGiftLine } from '@/lib/free-whisk-promotion';
+import { getCartAction } from '@/app/actions/cart';
 import './CartDrawer.css';
 
 export default function CartDrawer() {
-  const { cart, isOpen, closeCart, updateCartItem, removeCartItem, isCartLoading, updatingLineId } = useCart();
+  const { cart, isOpen, closeCart, updateCartItem, removeCartItem, isCartLoading, updatingLineId, cartError } = useCart();
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
 
@@ -24,17 +26,24 @@ export default function CartDrawer() {
 
   const lines = cart?.lines?.edges || [];
 
-  const handleCheckout = () => {
+  const handleCheckout = async () => {
     if (!cart?.checkoutUrl) {
       setCheckoutError('Checkout is currently unavailable. Please try again later.');
       return;
     }
-    if (lines.length === 0) return;
+    if (lines.length === 0 || updatingLineId) return;
 
     setCheckoutError('');
     setIsRedirecting(true);
-    
-    window.location.href = cart.checkoutUrl;
+    try {
+      const fresh = await getCartAction();
+      if (!fresh?.checkoutUrl || !fresh.lines.edges.length) throw new Error('Checkout is currently unavailable. Please try again later.');
+      if (fresh.promotionError) throw new Error(fresh.promotionError);
+      window.location.href = fresh.checkoutUrl;
+    } catch (error) {
+      setCheckoutError(error instanceof Error ? error.message : 'Checkout is currently unavailable. Please try again later.');
+      setIsRedirecting(false);
+    }
   };
 
   return (
@@ -80,18 +89,21 @@ export default function CartDrawer() {
             </div>
           ) : (
             lines.map(({ node }) => {
+              const isGift = isManagedGiftLine(node);
+              const isFreeGift = isGift && Number(node.cost?.totalAmount.amount) === 0;
               const merchandise = node.merchandise;
               const product = merchandise.product;
+              const giftImage = isGift ? product.images?.edges.find(({ node: image }) => image.id === FREE_WHISK_PROMOTION.imageId)?.node.url : null;
               const price = new Intl.NumberFormat('en-EU', {
                 style: 'currency',
                 currency: merchandise.price.currencyCode,
-              }).format(parseFloat(merchandise.price.amount));
+              }).format(isGift && node.cost ? Number(node.cost.totalAmount.amount) / node.quantity : parseFloat(merchandise.price.amount));
 
               return (
-                <div key={node.id} className="cart-item">
+                <div key={node.id} className={`cart-item${isGift ? ' cart-item-gift' : ''}`}>
                   <Link href={`/product/${product.handle}`} onClick={closeCart}>
                     <ShopifyImage
-                      src={product.featuredImage?.url || ''}
+                      src={giftImage || product.featuredImage?.url || ''}
                       alt={product.title}
                       width={80}
                       height={80}
@@ -102,12 +114,13 @@ export default function CartDrawer() {
                     <Link href={`/product/${product.handle}`} onClick={closeCart} className="cart-item-title">
                       {product.title}
                     </Link>
+                    {isGift && <span className="cart-gift-label">{isFreeGift ? 'FREE GIFT' : 'GIFT DISCOUNT UNAVAILABLE'}</span>}
                     
                     <p className="cart-item-options">
                       {merchandise.title !== 'Default Title' ? merchandise.title : ''}
                     </p>
 
-                    {node.attributes && node.attributes.length > 0 && (
+                    {!isGift && node.attributes && node.attributes.length > 0 && (
                       <div className="cart-item-attributes" style={{ marginTop: '0.25rem', marginBottom: '0.25rem' }}>
                         {node.attributes.map((attr: { key: string, value: string }, idx: number) => (
                           <div key={idx} style={{ fontSize: '0.75rem', color: 'var(--sage)', display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.25rem' }}>
@@ -124,10 +137,10 @@ export default function CartDrawer() {
                       </div>
                     )}
                     
-                    <p className="cart-item-price">{price}</p>
+                    <p className="cart-item-price">{isFreeGift ? 'FREE' : price}</p>
                     
                     <div className="cart-item-actions">
-                      <div className="cart-qty-controls">
+                      {isGift ? <span className="cart-gift-quantity">Quantity: {node.quantity}</span> : <div className="cart-qty-controls">
                         <button 
                           className="cart-qty-btn" 
                           onClick={() => updateCartItem(node.id, node.quantity - 1)}
@@ -147,15 +160,15 @@ export default function CartDrawer() {
                         >
                           +
                         </button>
-                      </div>
-                      <button 
+                      </div>}
+                      {!isGift && <button
                         className="cart-item-remove"
                         onClick={() => removeCartItem(node.id)}
                         disabled={updatingLineId === node.id || isRedirecting}
                         style={{ opacity: updatingLineId === node.id ? 0.5 : 1, cursor: updatingLineId === node.id ? 'not-allowed' : 'pointer' }}
                       >
                         {updatingLineId === node.id ? 'Removing...' : 'Remove'}
-                      </button>
+                      </button>}
                     </div>
                   </div>
                 </div>
@@ -183,10 +196,12 @@ export default function CartDrawer() {
                 {checkoutError}
               </p>
             )}
+            {cart.promotionError && <p className="cart-promotion-error" role="status">{cart.promotionError}</p>}
+            {cartError && <p className="cart-promotion-error" role="alert">{cartError}</p>}
             <button 
               className="cart-checkout-btn" 
               onClick={handleCheckout}
-              disabled={isCartLoading || isRedirecting}
+              disabled={isCartLoading || isRedirecting || Boolean(updatingLineId)}
               style={{ opacity: isRedirecting ? 0.7 : 1, cursor: isRedirecting ? 'wait' : 'pointer' }}
             >
               {isRedirecting ? 'REDIRECTING...' : 'CHECKOUT'}

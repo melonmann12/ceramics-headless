@@ -9,6 +9,7 @@ import ProductReviews from '@/app/components/ProductReviews';
 import ProductJsonLd from '@/app/components/ProductJsonLd';
 import ProductRecommendations from '@/app/components/ProductRecommendations';
 import { getProductByHandle } from '@/lib/shopify/queries';
+import { FREE_WHISK_PROMOTION } from '@/lib/free-whisk-promotion';
 import './PDP.css';
 
 interface PageProps {
@@ -53,6 +54,16 @@ export default async function ProductPage({ params }: PageProps) {
   if (!product) {
     notFound();
   }
+  const gift = FREE_WHISK_PROMOTION.enabled
+    ? await getProductByHandle(FREE_WHISK_PROMOTION.handle)
+    : null;
+  const giftVariant = gift?.variants.find(variant => variant.id === FREE_WHISK_PROMOTION.variantId);
+  const giftImage = gift?.id === FREE_WHISK_PROMOTION.productId &&
+    giftVariant?.availableForSale
+    ? gift.imageDetails.find(image => image.id === FREE_WHISK_PROMOTION.imageId)?.url || null : null;
+  const giftValue = giftVariant
+    ? new Intl.NumberFormat('en-EU', { style: 'currency', currency: giftVariant.price.currencyCode }).format(Number(giftVariant.price.amount))
+    : null;
 
   return (
     <div className="pdp-page">
@@ -65,6 +76,8 @@ export default async function ProductPage({ params }: PageProps) {
         <main className="pdp-main">
           <ProductForm 
             product={product} 
+            giftImage={giftImage}
+            giftValue={giftValue}
             ratingSummary={
               <Suspense fallback={null}>
                 <ProductRatingSummary productId={product.id} showEmptyPlaceholder={true} linkToReviews={true} />

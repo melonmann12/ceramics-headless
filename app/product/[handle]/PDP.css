@@ -877,3 +877,87 @@
     gap: 0.5rem;
   }
 }
+.pdp-gift-announcement {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+  color: var(--plum);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pdp-gift-announcement .material-symbols-outlined { font-size: 17px; flex: none; }
+
+.pdp-gift-set-helper {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin-top: -0.25rem;
+  color: var(--plum);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.pdp-gift-set-helper .material-symbols-outlined { font-size: 16px; flex: none; }
+
+.pdp-gift-card {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-width: 0;
+  padding: 0.7rem;
+  background: #F8EAE7;
+  border: 1px solid #E5CCC5;
+  border-radius: 12px;
+}
+
+.pdp-gift-image-frame {
+  width: 84px;
+  height: 84px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 9px;
+}
+
+.pdp-gift-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.7);
+  transform-origin: 50% 88%;
+}
+
+.pdp-gift-copy { min-width: 0; flex: 1; }
+.pdp-gift-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: #744B49;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+}
+.pdp-gift-eyebrow .material-symbols-outlined { font-size: 14px; flex: none; }
+.pdp-gift-copy h3 { color: var(--plum); font-size: 1.25rem; margin: 0.1rem 0 0.15rem; }
+.pdp-gift-name { color: var(--plum); font-size: 0.8rem; font-weight: 600; line-height: 1.25; }
+.pdp-gift-value {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin: 0.15rem 0;
+  line-height: 1.2;
+}
+.pdp-gift-value .pdp-price-original { font-size: 0.9rem; font-weight: 600; }
+.pdp-gift-value strong { color: var(--plum); font-size: 1rem; font-weight: 800; }
+.pdp-gift-support { color: #744B49; font-size: 0.72rem; line-height: 1.3; }
+.pdp-gift-note { color: #744B49; font-size: 0.66rem; line-height: 1.25; margin-top: 0.2rem; }
+
+@media (max-width: 375px) {
+  .pdp-gift-card { gap: 0.6rem; padding: 0.6rem; }
+  .pdp-gift-image-frame { width: 72px; height: 72px; }
+  .pdp-gift-copy h3 { font-size: 1.08rem; }
+  .pdp-gift-eyebrow { font-size: 0.53rem; letter-spacing: 0.03em; }
+}

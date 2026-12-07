@@ -10,9 +10,12 @@ import { SHIPPING_CONFIG } from '@/lib/config';
 import PaymentMethods from '@/app/components/PaymentMethods';
 import { ShopPayButton } from '@shopify/hydrogen-react';
 import PhotoUploader from '@/app/components/PhotoUploader';
+import { FREE_WHISK_PROMOTION, isEligibleSetVariant } from '@/lib/free-whisk-promotion';
 
 interface ProductFormProps {
   product: NormalizedProduct;
+  giftImage?: string | null;
+  giftValue?: string | null;
   ratingSummary?: React.ReactNode;
 }
 
@@ -25,7 +28,7 @@ const knownColors: Record<string, string> = {
   'TERRACOTTA': '#C97A63',
 };
 
-export default function ProductForm({ product, ratingSummary }: ProductFormProps) {
+export default function ProductForm({ product, giftImage, giftValue, ratingSummary }: ProductFormProps) {
   const defaultOptions = useMemo(() => {
     const opts: Record<string, string> = {};
     let initialVariant = product.variants.find((variant) => variant.availableForSale && variant.title.toLowerCase().includes('combo'));
@@ -229,6 +232,10 @@ export default function ProductForm({ product, ratingSummary }: ProductFormProps
   }
 
   const isAvailable = selectedVariant?.availableForSale ?? false;
+  const hasEligibleVariant = product.variants.some(variant => isEligibleSetVariant(variant.id));
+  const showPromotion = FREE_WHISK_PROMOTION.enabled && Boolean(giftImage) && hasEligibleVariant;
+  const showGift = showPromotion &&
+    Boolean(selectedVariant && isEligibleSetVariant(selectedVariant.id));
 
   return (
     <>
@@ -300,11 +307,13 @@ export default function ProductForm({ product, ratingSummary }: ProductFormProps
           </div>
         )}
 
-        <div className="pdp-handmade-note">
-          <span className="material-symbols-outlined pdp-handmade-icon">local_florist</span>
-          <span>Each piece is unique.</span>
-          <span className="material-symbols-outlined pdp-handmade-icon">local_florist</span>
-        </div>
+        {/*
+          <div className="pdp-handmade-note">
+            <span className="material-symbols-outlined pdp-handmade-icon">local_florist</span>
+            <span>Each piece is unique.</span>
+            <span className="material-symbols-outlined pdp-handmade-icon">local_florist</span>
+          </div>
+        */}
 
         {/* Silent Eager Preload for current product gallery (Vercel optimized URLs) */}
         {product.images.length > 1 && (
@@ -343,6 +352,12 @@ export default function ProductForm({ product, ratingSummary }: ProductFormProps
               <span className="pdp-discount-badge">-{discountPercent}%</span>
             )}
           </div>
+          {showPromotion && (
+            <p className="pdp-gift-announcement">
+              <span className="material-symbols-outlined" aria-hidden="true">redeem</span>
+              FREE Whisk Charm with every Bowl + Holder Set
+            </p>
+          )}
 
           <div className="pdp-usps" style={{ display: 'flex', gap: '1rem', marginTop: '0.75rem', fontSize: '0.85rem', color: 'var(--sage)', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
@@ -439,6 +454,13 @@ export default function ProductForm({ product, ratingSummary }: ProductFormProps
                     const isCombo = val.toLowerCase().includes('combo');
                     const isHolder = val.toLowerCase().includes('holder');
                     const isBowl = val.toLowerCase().includes('bowl');
+                    const comboHasGift = isCombo && showPromotion && product.variants.some(variant =>
+                      isEligibleSetVariant(variant.id) && variant.selectedOptions.every(selectedOption =>
+                        selectedOption.name === option.name
+                          ? selectedOption.value === val
+                          : selectedOptions[selectedOption.name] === selectedOption.value
+                      )
+                    );
 
                     let displayLabel = val;
                     if (isCombo) displayLabel = 'Bowl + Holder Set';
@@ -459,7 +481,7 @@ export default function ProductForm({ product, ratingSummary }: ProductFormProps
                             backgroundColor: 'var(--burgundy, #6b2d2a)', color: 'var(--cream, #FDFBF7)', 
                             fontSize: '0.55rem', padding: '2px 5px', borderRadius: '10px', fontWeight: 'bold', whiteSpace: 'nowrap'
                           }}>
-                            BEST VALUE
+                            {comboHasGift ? '+ FREE GIFT' : 'BEST VALUE'}
                           </span>
                         )}
                         {displayLabel}
@@ -467,6 +489,12 @@ export default function ProductForm({ product, ratingSummary }: ProductFormProps
                     );
                   })}
                 </div>
+                {isSetOption && !showGift && showPromotion && (
+                  <p className="pdp-gift-set-helper">
+                    <span className="material-symbols-outlined" aria-hidden="true">redeem</span>
+                    Choose Bowl + Holder Set to get a FREE Whisk Charm
+                  </p>
+                )}
                 {isSetOption && isComboSelected && (
                   <div style={{ marginTop: '0.35rem', padding: '0.75rem', backgroundColor: 'var(--cream, #FDFBF7)', borderRadius: '8px', fontSize: '0.85rem', color: 'var(--sage, #1E2E24)', border: '1px solid rgba(0,0,0,0.05)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -506,7 +534,7 @@ export default function ProductForm({ product, ratingSummary }: ProductFormProps
                       >
                         <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>add_circle</span>
                         <span>
-                          {isBowl ? 'Complete the set with the matching holder for $135.' : 'Complete the set with the matching handmade bowl for $135.'}
+                          {isBowl ? 'Complete the set with the matching holder.' : 'Complete the set with the matching handmade bowl.'}
                         </span>
                       </button>
                     );
@@ -517,6 +545,22 @@ export default function ProductForm({ product, ratingSummary }: ProductFormProps
             );
           }
         })}
+
+        {showGift && (
+          <div className="pdp-gift-card">
+            <div className="pdp-gift-image-frame">
+              <ShopifyImage src={giftImage!} alt="Cute Bunny Matcha Whisk Charm on a bamboo whisk" width={88} height={88} className="pdp-gift-image" sizes="88px" />
+            </div>
+            <div className="pdp-gift-copy">
+              <p className="pdp-gift-eyebrow"><span className="material-symbols-outlined" aria-hidden="true">redeem</span>A LITTLE GIFT FROM ASHPIA</p>
+              <h3>FREE WHISK CHARM</h3>
+              <p className="pdp-gift-name">{FREE_WHISK_PROMOTION.title}</p>
+              {giftValue && <p className="pdp-gift-value"><span className="pdp-price-original">{giftValue}</span><strong>FREE</strong></p>}
+              <p className="pdp-gift-support">Automatically added with your Bowl + Holder Set.</p>
+              <p className="pdp-gift-note">Charm gift only · whisk not included.</p>
+            </div>
+          </div>
+        )}
 
         {/* Photo Uploader for Wall Holders */}
         {isWallHolder && (
@@ -555,7 +599,9 @@ export default function ProductForm({ product, ratingSummary }: ProductFormProps
                       ? `https://${process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN}`
                       : 'https://matcha-9500.myshopify.com'
                   }
-                  variantIdsAndQuantities={[{ id: selectedVariant.id, quantity: qty }]}
+                  variantIdsAndQuantities={showGift
+                    ? [{ id: selectedVariant.id, quantity: qty }, { id: FREE_WHISK_PROMOTION.variantId, quantity: qty }]
+                    : [{ id: selectedVariant.id, quantity: qty }]}
                   channel="headless"
                   width="100%"
                 />

@@ -6,6 +6,7 @@ export interface MoneyV2 {
 }
 
 export interface ShopifyImage {
+  id?: string;
   url: string;
   altText: string | null;
   width: number;
@@ -93,6 +94,7 @@ export interface ShopifyCartLine {
       title: string;
       handle: string;
       featuredImage: ShopifyImage | null;
+      images?: { edges: { node: ShopifyImage }[] };
     };
     price: MoneyV2;
   };
@@ -100,9 +102,11 @@ export interface ShopifyCartLine {
     key: string;
     value: string;
   }[];
+  cost?: { totalAmount: MoneyV2 };
 }
 
 export interface ShopifyCart {
+  promotionError?: string;
   id: string;
   checkoutUrl: string;
   totalQuantity: number;
@@ -133,6 +137,7 @@ export interface NormalizedProduct {
   badge?: string;
   image: string;
   images: string[];
+  imageDetails: ShopifyImage[];
   options: {
     id: string;
     name: string;
