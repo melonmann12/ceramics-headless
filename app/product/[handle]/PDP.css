@@ -818,14 +818,18 @@
 
 /* Mobile Compaction */
 @media (max-width: 767px) {
-  /* thumbnail row → handmade note */
+  /* Main image → thumbnail row */
   .pdp-left-col {
     gap: 1rem;
   }
   
-  /* handmade note → product title */
+  /* Thumbnail row → product title */
   .pdp-main {
-    gap: 1.5rem; 
+    gap: var(--space-1);
+  }
+
+  .pdp-thumbnail-gallery {
+    padding-bottom: 0.25rem;
   }
 
   /* Right column major sections */
