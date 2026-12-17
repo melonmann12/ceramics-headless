@@ -315,23 +315,18 @@ export default function ProductForm({ product, giftImage, giftValue, ratingSumma
           </div>
         */}
 
-        {/* Silent Eager Preload for current product gallery (Vercel optimized URLs) */}
-        {product.images.length > 1 && (
+        {/* Keep only the next full-size gallery image ready for navigation. */}
+        {currentIndex >= 0 && !isLastImage && (
           <div style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden', visibility: 'hidden' }} aria-hidden="true">
-            {product.images.map((src, i) => {
-              if (i === 0) return null; // Main image is already loaded with priority
-              return (
-                <ShopifyImage
-                  key={src}
-                  src={src}
-                  width={1200}
-                  height={1200}
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  alt=""
-                  loading="eager"
-                />
-              );
-            })}
+            <ShopifyImage
+              key={product.images[currentIndex + 1]}
+              src={product.images[currentIndex + 1]}
+              width={1200}
+              height={1200}
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              alt=""
+              loading="eager"
+            />
           </div>
         )}
       </div>

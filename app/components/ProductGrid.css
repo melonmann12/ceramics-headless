@@ -141,15 +141,14 @@
   width: calc(100% - calc(var(--card-padding) * 2));
   height: calc(100% - calc(var(--card-padding) * 2));
   opacity: 0;
+  background-position: center;
+  background-size: cover;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .product-link:hover .product-image.primary-image {
-    opacity: 0;
-  }
-  
   .product-link:hover .product-image.secondary-image {
     opacity: 1;
+    background-image: var(--hover-image);
   }
 }
 

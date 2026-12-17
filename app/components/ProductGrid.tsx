@@ -2,6 +2,7 @@ import Link from 'next/link';
 import ShopifyImage from '@/app/components/ShopifyImage';
 import type { NormalizedProduct } from '@/lib/shopify/types';
 import ProductRatingSummary from '@/app/components/ProductRatingSummary';
+import type { CSSProperties } from 'react';
 import './ProductGrid.css';
 
 interface ProductGridProps {
@@ -24,6 +25,7 @@ export default function ProductGrid({
   className = '',
 }: ProductGridProps) {
   const shouldEagerLoadImages = className.split(' ').includes('homepage-featured');
+  const isCatalog = className.split(' ').includes('catalog-product-grid');
 
   return (
     <section className={`products-section ${className}`.trim()} id="bestsellers">
@@ -42,8 +44,13 @@ export default function ProductGrid({
           </div>
         ) : (
           <div className="products-grid">
-            {products.map((product) => {
+            {products.map((product, index) => {
               const href = `/product/${product.handle}`;
+              const eagerPrimary = shouldEagerLoadImages || (isCatalog && index < 2);
+              const hoverSrc = product.images?.[1];
+              const hoverUrl = hoverSrc && hoverSrc.includes('cdn.shopify.com')
+                ? `${hoverSrc}${hoverSrc.includes('?') ? '&' : '?'}width=600`
+                : hoverSrc;
               
               return (
                 <div key={product.id} className="product-card">
@@ -59,18 +66,14 @@ export default function ProductGrid({
                             width={600}
                             height={600}
                             sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                            loading={shouldEagerLoadImages ? 'eager' : 'lazy'}
+                            loading={eagerPrimary ? 'eager' : 'lazy'}
+                            fetchPriority={isCatalog && index === 0 ? 'high' : undefined}
                           />
-                          {product.images && product.images.length > 1 && (
-                            <ShopifyImage
-                              src={product.images[1]}
-                              alt={`${product.title} alternate view`}
+                          {hoverUrl && (
+                            <span
                               className="product-image secondary-image"
-                              width={600}
-                              height={600}
-                              sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                              loading="lazy"
                               aria-hidden="true"
+                              style={{ '--hover-image': `url("${hoverUrl}")` } as CSSProperties}
                             />
                           )}
                         </>
