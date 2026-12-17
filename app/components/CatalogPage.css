@@ -29,6 +29,25 @@
   font-size: 0.95rem;
 }
 
+.catalog-offer-banner {
+  display: block;
+  width: 100%;
+  margin-bottom: 1rem;
+}
+
+.catalog-offer-banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+@media (min-width: 768px) {
+  .catalog-offer-banner {
+    display: none;
+  }
+}
+
 .catalog-controls {
   width: 100%;
   margin: 0 auto 1.5rem;

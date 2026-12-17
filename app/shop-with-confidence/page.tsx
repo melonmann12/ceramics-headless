@@ -59,19 +59,19 @@ export default function ShopWithConfidencePage() {
           title: 'ALSO AVAILABLE ON SHOP',
           body: [
             'You can also browse ASHPIA through our Shop storefront, giving you another way to discover our products within Shopify\'s shopping ecosystem.',
-            <a 
+            <a
               key="shop-store-link"
-              href="https://shop.app/m/ashpia_ceramic?dynamicFilterVAvailability=%7B%22available%22%3Atrue%7D&inStock=true&utm_source=shop_app&sortBy=MOST_SALES" 
+              href="https://shop.app/m/ashpia_ceramic?dynamicFilterVAvailability=%7B%22available%22%3Atrue%7D&inStock=true&utm_source=shop_app&sortBy=MOST_SALES"
               target="_blank"
               rel="noopener noreferrer"
-              style={{ 
-                display: 'inline-flex', 
-                alignItems: 'center', 
-                gap: '0.35rem', 
-                color: 'var(--plum)', 
-                fontWeight: 700, 
-                fontSize: '0.85rem', 
-                textTransform: 'uppercase', 
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                color: 'var(--plum)',
+                fontWeight: 700,
+                fontSize: '0.85rem',
+                textTransform: 'uppercase',
                 letterSpacing: '0.05em',
                 textDecoration: 'none',
                 marginTop: '0.5rem'
@@ -88,17 +88,17 @@ export default function ShopWithConfidencePage() {
               Questions before or after ordering?<br />
               Contact us at <a href={`mailto:${SOCIAL_LINKS.email}`} style={{ textDecoration: 'underline', color: 'var(--plum)', fontWeight: 600 }}>{SOCIAL_LINKS.email}</a> or through our Contact page.
             </span>,
-            <Link 
+            <Link
               key="contact-link"
-              href="/contact" 
-              style={{ 
-                display: 'inline-flex', 
-                alignItems: 'center', 
-                gap: '0.35rem', 
-                color: 'var(--plum)', 
-                fontWeight: 700, 
-                fontSize: '0.85rem', 
-                textTransform: 'uppercase', 
+              href="/contact"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                color: 'var(--plum)',
+                fontWeight: 700,
+                fontSize: '0.85rem',
+                textTransform: 'uppercase',
                 letterSpacing: '0.05em',
                 textDecoration: 'none',
                 marginTop: '0.5rem'

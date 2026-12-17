@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getImageProps } from 'next/image';
 import { connection } from 'next/server';
 import Header from '@/app/components/Header';
 import Footer from '@/app/components/Footer';
@@ -14,6 +15,14 @@ interface CollectionPageProps {
   params: Promise<{ handle: string }>;
   searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
 }
+
+const offerBannerImage = getImageProps({
+  src: '/offer%20banner/Free%20Whisk%20Charm%20on%20Blush.webp',
+  alt: 'Free whisk charm with any eligible Matcha Bowl and Holder Set',
+  width: 2172,
+  height: 724,
+  sizes: 'calc(100vw - 2rem)',
+}).props;
 
 export async function generateMetadata({ params }: CollectionPageProps): Promise<Metadata> {
   const { handle } = await params;
@@ -77,6 +86,18 @@ export default async function CollectionPage(props: CollectionPageProps) {
               {totalProducts} {totalProducts === 1 ? 'product' : 'products'} found
             </p>
           </header>
+
+          {(handle === 'matcha-set' || handle === 'best-seller') && (
+            <picture className="catalog-offer-banner">
+              <source media="(max-width: 767px)" srcSet={offerBannerImage.srcSet} sizes={offerBannerImage.sizes} />
+              <img
+                {...offerBannerImage}
+                src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="
+                srcSet={undefined}
+                sizes={undefined}
+              />
+            </picture>
+          )}
 
           <div className="catalog-controls">
             <CatalogFilters />
