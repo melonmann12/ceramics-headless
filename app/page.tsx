@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { connection } from 'next/server';
 import Header from '@/app/components/Header';
 import Hero from '@/app/components/Hero';
 import Marquee from '@/app/components/Marquee';
@@ -7,7 +6,7 @@ import ProductGrid from '@/app/components/ProductGrid';
 import Benefits from '@/app/components/Benefits';
 import HomepageMerchandising from '@/app/components/HomepageMerchandising';
 import Footer from '@/app/components/Footer';
-import { getCollectionProducts } from '@/lib/shopify/queries';
+import { getCachedCollectionProducts } from '@/lib/shopify/catalog-cache';
 
 export const metadata: Metadata = {
   title: 'ASHPIA CERAMICS',
@@ -17,34 +16,19 @@ export const metadata: Metadata = {
   },
 };
 
+export const revalidate = 60;
+
 export default async function HomePage() {
-  await connection();
-  const featuredCollection = await getCollectionProducts('best-seller', 20);
-  const mugsCollection = await getCollectionProducts('ceramic-mug', 50);
-  const wallDecorCollection = await getCollectionProducts('whimsy-walls', 20);
+  const [featuredCollection, mugsCollection, wallDecorCollection] = await Promise.all([
+    getCachedCollectionProducts('best-seller', 20),
+    getCachedCollectionProducts('ceramic-mug', 50),
+    getCachedCollectionProducts('whimsy-walls', 20),
+  ]);
   
   const mugHandles = new Set((mugsCollection?.products || []).map(p => p.handle));
   const products = (featuredCollection?.products || [])
     .filter(p => !mugHandles.has(p.handle))
     .slice(0, 4);
-
-  const halloweenCollectionData = await getCollectionProducts('halloween', 20);
-  let halloweenProducts = halloweenCollectionData?.products || [];
-  
-  const jackO = halloweenProducts.find(p => p.handle.includes('jack-o'));
-  const witch = halloweenProducts.find(p => p.handle.includes('witch'));
-  const dracula = halloweenProducts.find(p => p.handle.includes('dracula'));
-  const frankenstein = halloweenProducts.find(p => p.title.includes('Frankenstein'));
-
-  const targetedProducts = [jackO, witch, dracula, frankenstein].filter(Boolean) as typeof halloweenProducts;
-  
-  if (targetedProducts.length === 4) {
-    halloweenProducts = targetedProducts;
-  } else {
-    const targetedIds = new Set(targetedProducts.map(p => p.id));
-    const others = halloweenProducts.filter(p => !targetedIds.has(p.id));
-    halloweenProducts = [...targetedProducts, ...others].slice(0, 4);
-  }
 
   return (
     <>
@@ -65,7 +49,8 @@ export default async function HomePage() {
         {/*
           HALLOWEEN CERAMICS SECTION
           Temporarily hidden because Halloween season has ended.
-          Uncomment the component below to restore it.
+          Restore the Halloween collection request and product selection when
+          uncommenting the component below.
         */}
         {/* {halloweenProducts.length > 0 && (
           <ProductGrid

@@ -4,7 +4,7 @@ import Header from '@/app/components/Header';
 import Footer from '@/app/components/Footer';
 import ProductGrid from '@/app/components/ProductGrid';
 import CatalogFilters from '@/app/components/CatalogFilters';
-import { getProducts } from '@/lib/shopify/queries';
+import { getCachedProducts } from '@/lib/shopify/catalog-cache';
 import { filterAndSortProducts } from '@/lib/catalog-utils';
 import { getJudgeMeRatingsMap } from '@/lib/judgeme/client';
 import Pagination from '@/app/components/Pagination';
@@ -29,7 +29,7 @@ export default async function ShopPage(props: {
   const price = typeof searchParams?.price === 'string' ? searchParams.price : '';
 
   const ratingsMap = await getJudgeMeRatingsMap();
-  let products = await getProducts(); // Fetch all products for Shop All page
+  let products = await getCachedProducts(); // Fetch all products for Shop All page
   products = filterAndSortProducts(products, { sort, availability, price }, ratingsMap);
 
   const PAGE_SIZE = 48;

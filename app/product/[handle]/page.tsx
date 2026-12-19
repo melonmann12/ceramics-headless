@@ -8,9 +8,20 @@ import ProductRatingSummary from '@/app/components/ProductRatingSummary';
 import ProductReviews from '@/app/components/ProductReviews';
 import ProductJsonLd from '@/app/components/ProductJsonLd';
 import ProductRecommendations from '@/app/components/ProductRecommendations';
-import { getProductByHandle } from '@/lib/shopify/queries';
+import { getCachedProductByHandle } from '@/lib/shopify/catalog-cache';
+import { getAllProductHandles } from '@/lib/shopify/queries';
 import { FREE_WHISK_PROMOTION } from '@/lib/free-whisk-promotion';
 import './PDP.css';
+
+// Keep the initial build bounded; other published products are generated on
+// their first visit and then use the same ISR cache as prerendered products.
+export const revalidate = 60;
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  const handles = await getAllProductHandles();
+  return handles.slice(0, 100).map((handle) => ({ handle }));
+}
 
 interface PageProps {
   params: Promise<{ handle: string }>;
@@ -18,7 +29,7 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle } = await params;
-  const product = await getProductByHandle(handle);
+  const product = await getCachedProductByHandle(handle);
 
   if (!product) {
     return {
@@ -49,13 +60,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ProductPage({ params }: PageProps) {
   const { handle } = await params;
-  const product = await getProductByHandle(handle);
+  const product = await getCachedProductByHandle(handle);
 
   if (!product) {
     notFound();
   }
   const gift = FREE_WHISK_PROMOTION.enabled
-    ? await getProductByHandle(FREE_WHISK_PROMOTION.handle)
+    ? await getCachedProductByHandle(FREE_WHISK_PROMOTION.handle)
     : null;
   const giftVariant = gift?.variants.find(variant => variant.id === FREE_WHISK_PROMOTION.variantId);
   const giftImage = gift?.id === FREE_WHISK_PROMOTION.productId &&

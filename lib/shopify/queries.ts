@@ -338,11 +338,22 @@ export async function searchProducts(queryText: string, first = 8): Promise<Norm
   );
 }
 
-/** Fetch all product handles — used by generateStaticParams and sitemap.ts */
+/** Fetch all public product handles — used by generateStaticParams and sitemap.ts */
 export async function getAllProductHandles(): Promise<string[]> {
+  type HandlesResponse = {
+    products?: {
+      pageInfo: { hasNextPage: boolean; endCursor: string | null };
+      edges: { node: { handle: string } }[];
+    };
+  };
+
   const query = /* GraphQL */ `
-    query GetAllHandles($first: Int!) {
-      products(first: $first) {
+    query GetAllHandles($first: Int!, $after: String) {
+      products(first: $first, after: $after) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
         edges {
           node {
             handle
@@ -352,18 +363,31 @@ export async function getAllProductHandles(): Promise<string[]> {
     }
   `;
 
-  const { data, errors } = await shopifyClient.request(query, {
-    variables: { first: 250 },
-  });
+  const handles = new Set<string>();
+  let after: string | null = null;
 
-  if (errors || !data?.products) {
-    console.error('[Shopify] getAllProductHandles errors:', errors);
-    return [];
+  while (true) {
+    const response: { data?: HandlesResponse; errors?: unknown } = await shopifyClient.request<HandlesResponse>(query, {
+      variables: { first: 250, after },
+    });
+
+    const products: HandlesResponse['products'] = response.data?.products;
+    if (response.errors || !products) {
+      console.error('[Shopify] getAllProductHandles errors:', response.errors);
+      throw new Error('Unable to load all public product handles from Shopify');
+    }
+
+    for (const { node } of products.edges) handles.add(node.handle);
+    if (!products.pageInfo.hasNextPage) break;
+
+    const nextCursor: string | null = products.pageInfo.endCursor;
+    if (!nextCursor || nextCursor === after) {
+      throw new Error('Shopify product handle pagination did not advance');
+    }
+    after = nextCursor;
   }
 
-  return (data.products as { edges: { node: { handle: string } }[] }).edges.map(
-    (e) => e.node.handle,
-  );
+  return [...handles];
 }
 
 /** Fetch product recommendations for a specific product */

@@ -1,11 +1,11 @@
 import type { MetadataRoute } from 'next';
-import { connection } from 'next/server';
 import { getAllProductHandles } from '@/lib/shopify/queries';
 
 const baseUrl = 'https://www.ashpia.com';
 
+export const revalidate = 300;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  await connection();
   const handles = await getAllProductHandles();
   const productUrls: MetadataRoute.Sitemap = handles.map((handle) => ({
     url: `${baseUrl}/product/${handle}`,

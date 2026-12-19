@@ -54,7 +54,7 @@ export default function ProductGrid({
               
               return (
                 <div key={product.id} className="product-card">
-                  <Link href={href} className="product-link">
+                  <Link href={href} prefetch={false} className="product-link">
                     <div className="product-image-wrapper">
                       {product.badge && <span className="product-badge">{product.badge}</span>}
                       {product.image ? (
@@ -95,6 +95,7 @@ export default function ProductGrid({
                   <div className="product-actions">
                     <Link
                       href={href}
+                      prefetch={false}
                       className="add-to-cart-btn"
                     >
                       <span className="material-symbols-outlined add-to-cart-icon">shopping_bag</span>

@@ -5,7 +5,7 @@ import Header from '@/app/components/Header';
 import Footer from '@/app/components/Footer';
 import ProductGrid from '@/app/components/ProductGrid';
 import CatalogFilters from '@/app/components/CatalogFilters';
-import { getCollectionProducts } from '@/lib/shopify/queries';
+import { getCachedCollectionProducts } from '@/lib/shopify/catalog-cache';
 import { filterAndSortProducts } from '@/lib/catalog-utils';
 import { getJudgeMeRatingsMap } from '@/lib/judgeme/client';
 import Pagination from '@/app/components/Pagination';
@@ -26,7 +26,7 @@ const offerBannerImage = getImageProps({
 
 export async function generateMetadata({ params }: CollectionPageProps): Promise<Metadata> {
   const { handle } = await params;
-  const collectionData = await getCollectionProducts(handle);
+  const collectionData = await getCachedCollectionProducts(handle);
   
   if (!collectionData) return { title: 'Collection Not Found' };
 
@@ -45,7 +45,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
   const availability = typeof searchParams?.availability === 'string' ? searchParams.availability : '';
   const price = typeof searchParams?.price === 'string' ? searchParams.price : '';
 
-  const collectionData = await getCollectionProducts(handle);
+  const collectionData = await getCachedCollectionProducts(handle);
   
   if (!collectionData) {
     return (

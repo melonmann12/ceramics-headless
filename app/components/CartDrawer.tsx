@@ -101,7 +101,7 @@ export default function CartDrawer() {
 
               return (
                 <div key={node.id} className={`cart-item${isGift ? ' cart-item-gift' : ''}`}>
-                  <Link href={`/product/${product.handle}`} onClick={closeCart}>
+                  <Link href={`/product/${product.handle}`} prefetch={false} onClick={closeCart}>
                     <ShopifyImage
                       src={giftImage || product.featuredImage?.url || ''}
                       alt={product.title}
@@ -111,7 +111,7 @@ export default function CartDrawer() {
                     />
                   </Link>
                   <div className="cart-item-details">
-                    <Link href={`/product/${product.handle}`} onClick={closeCart} className="cart-item-title">
+                    <Link href={`/product/${product.handle}`} prefetch={false} onClick={closeCart} className="cart-item-title">
                       {product.title}
                     </Link>
                     {isGift && <span className="cart-gift-label">{isFreeGift ? 'FREE GIFT' : 'GIFT DISCOUNT UNAVAILABLE'}</span>}

@@ -1,4 +1,4 @@
-import { getProductRecommendations } from '@/lib/shopify/queries';
+import { getCachedProductRecommendations } from '@/lib/shopify/catalog-cache';
 import ProductGrid from '@/app/components/ProductGrid';
 import './ProductRecommendations.css';
 
@@ -7,7 +7,7 @@ interface ProductRecommendationsProps {
 }
 
 export default async function ProductRecommendations({ productId }: ProductRecommendationsProps) {
-  const recommendations = await getProductRecommendations(productId);
+  const recommendations = await getCachedProductRecommendations(productId);
 
   if (!recommendations || recommendations.length === 0) {
     return null;
